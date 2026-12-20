@@ -22,14 +22,19 @@ const FakeLibraries = struct {
     pub const Runtime = nimble.RuntimeType(nimble.Fake);
 };
 
+const assert = std.debug.assert;
 const testing = std.testing;
 
 fn label_of(application: *const Application, command: Command) []const u8 {
+    assert(@backingInt(command) > 0);
+
     const item = application.runtime.menu.get_item(@backingInt(command)) orelse return "";
     return item.get_label();
 }
 
 fn post(application: *Application, message: Message) void {
+    assert(@backingInt(message) > 0);
+
     application.on_custom(.{ .code = @fromBackingInt(@backingInt(message)) });
 }
 

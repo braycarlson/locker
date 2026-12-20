@@ -24,6 +24,8 @@ pub fn RemapType(comptime Client: type) type {
         const Remap = @This();
 
         pub fn init(configuration: *const Config, client: *Client, logger: ?*const Logger) Remap {
+            if (logger) |held| assert(held.enabled(.information));
+
             return Remap{
                 .client = client,
                 .configuration = configuration,

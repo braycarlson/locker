@@ -9,6 +9,8 @@ const directory_name = @import("config.zig").directory_name;
 
 const assert = std.debug.assert;
 
+pub const std_options: std.Options = .{ .signal_stack_size = null };
+
 const Application = ApplicationType(Libraries);
 
 const Libraries = struct {
@@ -30,23 +32,21 @@ comptime {
 }
 
 pub fn main() u8 {
-    var core: arc.Core = undefined;
+    const static = struct {
+        var application: Application = undefined;
+        var core: arc.Core = undefined;
+    };
+
     var rotating_file: arc.RotatingFile = undefined;
     var threaded: std.Io.Threaded = .init_single_threaded;
     const io = threaded.io();
     const rotating = init_rotating(io, &rotating_file);
     defer if (rotating) |file| file.deinit(io);
 
-    const logger = init_logger(io, &core, rotating);
+    const logger = if (rotating) |file| init_logger(io, &static.core, file) else null;
     defer if (logger) |log| flush(log);
 
-    const application = std.heap.page_allocator.create(Application) catch |err| {
-        report(logger, "Unable to initialise the application", err);
-
-        return exit_failure;
-    };
-
-    defer std.heap.page_allocator.destroy(application);
+    const application = &static.application;
 
     application.init(io, logger) catch |err| {
         report(logger, "Unable to initialise the application", err);
@@ -69,9 +69,7 @@ pub fn main() u8 {
     return exit_success;
 }
 
-fn init_logger(io: std.Io, target: *arc.Core, writer: ?*arc.RotatingFile) ?*const arc.Logger {
-    const file = writer orelse return null;
-
+fn init_logger(io: std.Io, target: *arc.Core, file: *arc.RotatingFile) *const arc.Logger {
     var encoding: arc.Encoding = .development;
 
     encoding.level = .capital;
@@ -139,6 +137,8 @@ fn flush(logger: *const arc.Logger) void {
 }
 
 fn report(logger: ?*const arc.Logger, message: []const u8, err: anyerror) void {
+    if (logger) |held| assert(held.enabled(.err));
+
     assert(message.len > 0);
 
     const log = logger orelse return;

@@ -63,6 +63,9 @@ pub fn build(builder: *std.Build) void {
 }
 
 fn add_executable(context: Context) void {
+    assert(context.steps.run != context.steps.check);
+    assert(context.target.result.ptrBitWidth() >= 32);
+
     const builder = context.builder;
     const module = create_module(context, "src/main.zig");
     const exe = builder.addExecutable(.{ .name = "locker", .root_module = module });
@@ -80,6 +83,9 @@ fn add_executable(context: Context) void {
 }
 
 fn add_unit_tests(context: Context) void {
+    assert(context.steps.test_unit != context.steps.test_all);
+    assert(context.steps.ci != context.steps.test_unit);
+
     const builder = context.builder;
     const module = create_module(context, "src/unit_tests.zig");
     const unit = builder.addTest(.{ .root_module = module, .filters = context.filters });
@@ -95,6 +101,9 @@ fn add_unit_tests(context: Context) void {
 }
 
 fn add_fake_tests(context: Context) void {
+    assert(context.steps.test_fake != context.steps.test_all);
+    assert(context.steps.ci != context.steps.test_fake);
+
     const builder = context.builder;
     const module = create_module(context, "src/scenario.zig");
     const fake = builder.addTest(.{ .root_module = module, .filters = context.filters });
@@ -107,6 +116,8 @@ fn add_fake_tests(context: Context) void {
 }
 
 fn add_cross_check(context: Context) void {
+    assert(context.steps.ci != context.steps.check);
+
     const builder = context.builder;
 
     const queries = [_]std.Target.Query{
@@ -135,6 +146,9 @@ fn add_cross_check(context: Context) void {
 }
 
 fn add_format(context: Context) void {
+    assert(context.steps.test_fmt != context.steps.test_all);
+    assert(context.steps.ci != context.steps.test_fmt);
+
     const builder = context.builder;
     const format = builder.addFmt(.{ .paths = builder.pathList(&format_paths), .check = true });
 
@@ -149,6 +163,9 @@ fn add_windows_resource(
     module: *std.Build.Module,
     exe: *std.Build.Step.Compile,
 ) void {
+    assert(context.target.result.ptrBitWidth() >= 32);
+    assert(exe.root_module == module);
+
     if (context.target.result.os.tag != .windows) {
         return;
     }
@@ -180,6 +197,7 @@ fn add_windows_resource(
 }
 
 fn create_module(context: Context, root: []const u8) *std.Build.Module {
+    assert(context.target.result.ptrBitWidth() >= 32);
     assert(std.mem.startsWith(u8, root, "src/"));
     assert(std.mem.endsWith(u8, root, ".zig"));
 

@@ -209,24 +209,19 @@ pub const Config = struct {
     };
 
     pub fn init(config: *Config, io: std.Io) void {
-        config.* = .{
-            .content = undefined,
-            .diagnostic = null,
-            .disabled = @splat(.{}),
-            .disabled_count = 0,
-            .document = undefined,
-            .io = io,
-            .is_keyboard_locked = true,
-            .is_mouse_locked = false,
-            .lock_shortcut = default_lock_shortcut(),
-            .path = @splat(0),
-            .path_length = 0,
-            .remap = @splat(.{ .from = .{}, .to = .{} }),
-            .remap_count = 0,
-            .scratch = undefined,
-            .show_notification = true,
-            .unlock_shortcut = default_unlock_shortcut(),
-        };
+        config.diagnostic = null;
+        config.disabled = @splat(.{});
+        config.disabled_count = 0;
+        config.io = io;
+        config.is_keyboard_locked = true;
+        config.is_mouse_locked = false;
+        config.lock_shortcut = default_lock_shortcut();
+        config.path = @splat(0);
+        config.path_length = 0;
+        config.remap = @splat(.{ .from = .{}, .to = .{} });
+        config.remap_count = 0;
+        config.show_notification = true;
+        config.unlock_shortcut = default_unlock_shortcut();
 
         assert(config.get_path() == null);
         assert(config.diagnostic == null);
@@ -600,6 +595,8 @@ pub const Config = struct {
     }
 
     fn parse_key(text: []const u8) SettingsError!Keycode {
+        assert(text.len <= document_text_bytes_max);
+
         const value = Keycode.from_string(text) orelse return error.KeyInvalid;
 
         assert(value != .silent);
@@ -608,6 +605,8 @@ pub const Config = struct {
     }
 
     fn parse_modifier_array(array: []const []const u8) Modifier {
+        assert(array.len <= document_node_count_max);
+
         var result = Modifier{};
 
         for (array) |item| {

@@ -75,17 +75,12 @@ pub fn ApplicationType(comptime Libraries: type) type {
         ) umbra.Error!void {
             if (logger) |held| assert(held.enabled(.information));
 
-            application.* = .{
-                .client = .{},
-                .configuration = undefined,
-                .configuration_mutex = .init,
-                .logger = logger,
-                .peripherals = .{},
-                .remap = undefined,
-                .runtime = undefined,
-                .state = .unlocked,
-                .watch = null,
-            };
+            application.client = .{};
+            application.configuration_mutex = .init;
+            application.logger = logger;
+            application.peripherals = .{};
+            application.state = .unlocked;
+            application.watch = null;
 
             application.configuration.init(io);
 
@@ -189,6 +184,8 @@ pub fn ApplicationType(comptime Libraries: type) type {
         }
 
         pub fn on_custom(application: *Application, custom: Custom) void {
+            assert(@backingInt(custom.code) > 0);
+
             switch (@as(Message, @fromBackingInt(@backingInt(custom.code)))) {
                 .lock => application.lock("trigger activated"),
                 .unlock => application.unlock("trigger activated"),
